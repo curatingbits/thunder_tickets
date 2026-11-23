@@ -14,7 +14,7 @@ class ResearchPanelTest < ApplicationSystemTestCase
     sign_in_via_form
     visit pricing_path
     find("[data-research-update] summary").click
-    find("button[data-research-scope='soon']").click
+    find("button[data-research-scope='next']").click
 
     assert_selector "[data-research-state='pending']", text: "Waiting for Duggan's computer"
     request = ResearchRequest.last

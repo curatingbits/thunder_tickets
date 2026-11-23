@@ -84,11 +84,11 @@ If you were started with the argument `soon`, rescan only the games in the next 
 ## Asked for on the Pricing page (`/ticketmaster-pricing request <id>`)
 
 Someone pressed **Update prices** on the Pricing page, and `bin/research-requests` started you through `madr-ticketmaster-pricing-request@<id>.service`. Your window and the research browser are both hidden on the `special:madr` workspace. Nobody is watching this window: whoever asked follows along on the Pricing page.
-- **The request, first:** `bin/madr-api GET /api/v1/research_requests/<id> > $W/request.json`. It holds `scope_label`, `within_days` (7, or null for all games), `run_key`, `requested_by` and `state`. Carry on only if `state` is `starting`, or `running` when you're resuming after a crash. Anything else means it was settled without you: stop.
-- **Targets:** with `within_days` 7, `bin/madr-api GET "/api/v1/research_targets?within_days=7"`. With null, the full targets.
+- **The request, first:** `bin/madr-api GET /api/v1/research_requests/<id> > $W/request.json`. It holds `scope_label` ("Next 4 unsold games" or "All games"), `targets_path`, `run_key`, `requested_by` and `state`. Carry on only if `state` is `starting`, or `running` when you're resuming after a crash. Anything else means it was settled without you: stop.
+- **Targets:** `bin/madr-api GET "<targets_path>" > $W/targets.json`, with the path exactly as the request gives it. It lists only the games this update covers: the first four unsold games on the Pricing board, or all of them. Read those and no others.
 - **Run key:** the request's `run_key`, exactly as given (`tm-req-<id>`). A 409 means it's already running or done: stop.
-- **No games** (a 7-day request when the week has none): start the run anyway and finish it at once as `completed` with `targeted: 0` and the note "no games in the next 7 days", so the Pricing page shows it ended.
-- **Report:** start the vault Log line with "Update prices (<scope_label>, asked for by <requested_by>)". For the next 7 days, write "next 7 days only" in place of the seat value, because only some games were scanned.
+- **No games** (nothing left to sell): start the run anyway and finish it at once as `completed` with `targeted: 0` and the note "no games to read", so the Pricing page shows it ended.
+- **Report:** start the vault Log line with "Update prices (<scope_label>, asked for by <requested_by>)". Unless it's All games, write "<scope_label> only" in place of the seat value, because only some games were scanned.
 - **Leave this window open** when you're done. `bin/research-requests` closes it ten minutes after the run ends.
 - Everything else is the same: the hard rules, the routine and block handling.
 

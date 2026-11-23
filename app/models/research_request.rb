@@ -14,9 +14,15 @@
 # - a request the computer doesn't pick up within EXPIRES_AFTER lapses, so
 #   turning the computer on later doesn't start a run nobody is waiting for.
 class ResearchRequest < ApplicationRecord
-  SCOPES = { "soon" => "Next 7 days", "all" => "All games" }.freeze
+  NEXT_GAMES = 4
+  # The choices. "next" is the first NEXT_GAMES of the games Pricing lists as
+  # unsold, which are the ones its board shows. It replaced "soon", the next 7
+  # days, on 2026-11-22: that week held only a game we'd sold, so an update
+  # never changed the board. Earlier requests keep their label.
+  SCOPES = { "next" => "Next #{NEXT_GAMES} unsold games", "all" => "All games" }.freeze
+  LABELS = SCOPES.merge("soon" => "Next 7 days").freeze
   STATUSES = %w[pending claimed cancelled expired failed].freeze
-  SOON_DAYS = 7 # the same week as research_targets?within_days=7
+  SOON_DAYS = 7 # the mid-week rescan's week (research_targets?within_days=7)
   EXPIRES_AFTER = 1.hour
   START_TIMEOUT = 15.minutes # claimed, and still no run by then: it didn't start
   DAILY_LIMIT = 2
@@ -28,7 +34,7 @@ class ResearchRequest < ApplicationRecord
 
   belongs_to :user
 
-  validates :scope, inclusion: { in: SCOPES.keys }
+  validates :scope, inclusion: { in: LABELS.keys }
   validates :status, inclusion: { in: STATUSES }
 
   scope :pending, -> { where(status: "pending") }
@@ -38,7 +44,7 @@ class ResearchRequest < ApplicationRecord
 
   # Records a request, or raises Refused saying why one can't be made now.
   def self.request!(user:, scope:, now: Time.current)
-    raise Refused, "Choose Next 7 days or All games." unless SCOPES.key?(scope)
+    raise Refused, "Choose #{SCOPES.values.join(' or ')}." unless SCOPES.key?(scope)
 
     transaction do
       expire_stale!(now)
@@ -113,11 +119,22 @@ class ResearchRequest < ApplicationRecord
     ImportRun.market_research.where("key LIKE ?", "#{KEY_PREFIX}%").where(started_at: now.beginning_of_day..).count
   end
 
-  # How many games a run of this scope would read, as research_targets lists them.
-  def self.target_count(scope, season:, today: Date.current)
-    games = season.games.where(game_date: today..)
-    games = games.where(game_date: ..today + SOON_DAYS) if scope == "soon"
-    games.count
+  # The games a run of this scope reads, in date order; research_targets
+  # hands the research these for a request (?request=<id>). "soon" is the
+  # mid-week rescan's week. Pass the Pricing board when it's already built.
+  def self.target_games(scope, season:, board: nil)
+    games = season.games.upcoming
+    case scope
+    when "next"
+      unsold = (board || Market::Board.new(season)).shown_rows.select(&:unsold?)
+      games.where(id: unsold.first(NEXT_GAMES).map { |row| row.game.id })
+    when "soon" then games.where(game_date: ..Date.current + SOON_DAYS)
+    else games
+    end
+  end
+
+  def self.target_count(scope, season:, board: nil)
+    target_games(scope, season: season, board: board).count
   end
 
   def self.for_run(run)
@@ -141,11 +158,12 @@ class ResearchRequest < ApplicationRecord
   end
 
   def scope_label
-    SCOPES.fetch(scope)
+    LABELS.fetch(scope)
   end
 
-  def within_days
-    SOON_DAYS if scope == "soon"
+  # Where the research gets this request's games.
+  def targets_path
+    Rails.application.routes.url_helpers.api_v1_research_targets_path(request: id)
   end
 
   # Where it's got to:

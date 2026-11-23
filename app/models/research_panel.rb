@@ -8,9 +8,16 @@ class ResearchPanel
 
   attr_reader :season, :now
 
-  def initialize(season:, now: Time.current)
+  # Pricing passes the board it built; the panel on its own builds one when
+  # it needs the unsold games.
+  def initialize(season:, now: Time.current, board: nil)
     @season = season
     @now = now
+    @board = board
+  end
+
+  def board
+    @board ||= Market::Board.new(season, now: now)
   end
 
   # :running, :starting, :pending or :idle. Anything but idle is polled.
@@ -51,7 +58,7 @@ class ResearchPanel
   def progress
     scope = run_request&.scope || (live_run.key.end_with?("-soon") ? "soon" : "all")
     read = live_run.market_snapshots.count
-    [ read, [ ResearchRequest.target_count(scope, season: season), read ].max ]
+    [ read, [ ResearchRequest.target_count(scope, season: season, board: (board if scope == "next")), read ].max ]
   end
 
   def last_run
@@ -60,17 +67,34 @@ class ResearchPanel
     @last_run = ImportRun.market_research.recent_first.first
   end
 
+  # The Update prices request behind the last research, if it came from one.
+  def last_run_request
+    return @last_run_request if defined?(@last_run_request)
+
+    @last_run_request = ResearchRequest.for_run(last_run)
+  end
+
+  # What the last research read: "4 games read (Dec 13 – Dec 31)", so an
+  # update is plain to see even when the board doesn't show its games.
+  def last_run_read
+    games = last_run.market_snapshots.joins(:game).distinct.pluck("games.id", "games.game_date")
+    return "no games read" if games.empty?
+
+    "#{games.size} #{"game".pluralize(games.size)} read (#{span(games.map(&:last))})"
+  end
+
   def unavailable_reason
     return @unavailable_reason if defined?(@unavailable_reason)
 
     @unavailable_reason = ResearchRequest.unavailable_reason(now)
   end
 
-  # The Update prices choices: scope, label, how many games, about how long.
+  # The Update prices choices: scope, label, how many games, and a line on
+  # which and about how long ("Dec 13 – Dec 31 · about 10 min").
   def choices
     ResearchRequest::SCOPES.map do |scope, label|
-      games = ResearchRequest.target_count(scope, season: season)
-      { scope: scope, label: label, games: games, estimate: estimate(games) }
+      games = ResearchRequest.target_games(scope, season: season, board: (board if scope == "next")).to_a
+      { scope: scope, label: label, games: games.size, detail: choice_detail(scope, games) }
     end
   end
 
@@ -87,6 +111,19 @@ class ResearchPanel
   end
 
   private
+
+  def choice_detail(scope, games)
+    return scope == "next" ? "no unsold games" : "no games" if games.empty?
+
+    which = scope == "next" ? span(games.map(&:game_date)) : "#{games.size} #{"game".pluralize(games.size)}"
+    "#{which} · #{estimate(games.size)}"
+  end
+
+  # "Dec 13 – Dec 31", or "Nov 25" for one day.
+  def span(dates)
+    first, last = dates.minmax.map { |date| date.strftime("%b %-d") }
+    first == last ? first : "#{first} – #{last}"
+  end
 
   def estimate(games)
     minutes = games * ResearchRequest::MINUTES_PER_GAME + 2

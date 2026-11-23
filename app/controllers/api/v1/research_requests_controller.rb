@@ -43,7 +43,7 @@ module Api
         now = Time.current
         {
           id: research_request.id, scope: research_request.scope, scope_label: research_request.scope_label,
-          within_days: research_request.within_days, run_key: research_request.run_key,
+          targets_path: research_request.targets_path, run_key: research_request.run_key,
           status: research_request.status, state: research_request.state(now),
           requested_by: research_request.user.name, requested_at: research_request.created_at.iso8601,
           claimed_at: research_request.claimed_at&.iso8601, settled_at: research_request.settled_at(now)&.iso8601,

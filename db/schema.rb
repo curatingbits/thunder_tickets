@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_22_190000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -311,7 +311,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_150000) do
     t.datetime "updated_at", null: false
     t.index ["status"], name: "index_research_requests_one_pending", unique: true, where: "status = 'pending'"
     t.index ["user_id"], name: "index_research_requests_on_user_id"
-    t.check_constraint "scope IN ('soon', 'all')", name: "research_requests_scope"
+    t.check_constraint "scope IN ('soon', 'next', 'all')", name: "research_requests_scope"
     t.check_constraint "status IN ('pending', 'claimed', 'cancelled', 'expired', 'failed')", name: "research_requests_status"
   end
 
