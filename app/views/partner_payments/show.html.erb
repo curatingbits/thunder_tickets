@@ -58,8 +58,13 @@
       <% end %>
       <%= form_with url: allocate_partner_payment_path(@payment), method: :post, class: "pt-3 border-t border-subtle space-y-3" do |f| %>
         <p class="text-sm text-content-dim">Or apply it to a game yourself:</p>
-        <%= f.select :game_id, @games.reverse.map { |g| [ "#{g.game_date.strftime("%b %-d")} · #{g.opponent.name}", g.id ] },
+        <% label = ->(g) { [ "#{g.game_date.strftime("%b %-d")} · #{g.opponent.name}", g.id ] } %>
+        <%= f.select :game_id, grouped_options_for_select({ "Sold" => @games.reverse.map(&label),
+                                                            "No sale recorded yet" => @unsold_games.map(&label) }.reject { |_, games| games.empty? }),
                      { prompt: "Game" }, class: "input-field" %>
+        <% if @unsold_games.any? %>
+          <p class="text-xs text-muted">Picking a game with no sale recorded records its sale from this payment, spread over the seats that were for sale. You can fix the seats or price on the game page.</p>
+        <% end %>
         <%= f.number_field :amount, step: 0.01, min: 0.01, value: format("%.2f", @payment.unallocated_cents / 100.0), class: "input-field", inputmode: "decimal" %>
         <%= f.text_field :reason, placeholder: "Why (optional)", class: "input-field" %>
         <%= f.submit "Apply", class: "btn-secondary w-full" %>

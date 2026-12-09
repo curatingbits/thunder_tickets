@@ -5,7 +5,7 @@ module Settlements
   # app replaces them when they post). Then the matcher runs.
   class Importer
     Summary = Data.define(:received, :created, :unchanged, :changed, :skipped_pending, :out_of_scope, :duplicates, :missing,
-                          :matched, :review, :ignored, :waiting)
+                          :matched, :review, :ignored, :waiting, :recorded_sales)
 
     def initialize(run:, transactions:, source: "finance_api", window: nil, complete: false, api_token: nil)
       @run = run
@@ -38,8 +38,8 @@ module Settlements
       Summary.new(received: @transactions.size, created: counts[:created], unchanged: counts[:unchanged], changed: counts[:changed],
                   skipped_pending: counts[:skipped_pending], out_of_scope: counts[:out_of_scope],
                   duplicates: counts[:duplicate], missing: counts[:missing],
-                  matched: outcomes[:auto].to_i, review: outcomes[:review].to_i, ignored: outcomes[:ignored].to_i,
-                  waiting: outcomes[:waiting].to_i)
+                  matched: outcomes[:auto].to_i + outcomes[:recorded].to_i, review: outcomes[:review].to_i,
+                  ignored: outcomes[:ignored].to_i, waiting: outcomes[:waiting].to_i, recorded_sales: outcomes[:recorded].to_i)
     end
 
     private

@@ -12,6 +12,9 @@ module Settlements
   # A payment settles automatically only at the threshold (85) with a unique
   # answer and an amount that fits. Anything else goes to review with a
   # suggestion. Outgoing payments are never settled automatically.
+  #
+  # A memo that clearly names one game with no sale recorded yet records that
+  # sale from the payment (SaleRecorder) and settles it.
   class Matcher
     Candidate = Data.define(:game, :score, :reasons)
 
@@ -79,8 +82,13 @@ module Settlements
 
       balances = games.map { |g| @ledger.for_game(g) }
       if balances.any?(&:nil?)
-        # A game it names has no sale recorded yet: wait for it (rematched when
-        # the sale is entered).
+        # A game it names has no sale recorded yet. When the memo clearly means
+        # that one game, the payment says what it sold for: record the sale and
+        # settle it. Otherwise wait (rematched when the sale is entered).
+        if records_sale?(category, references, picks, games)
+          return record_sale(payment, picks.first[:best], reasons)
+        end
+
         payment.update!(match_details: { "waiting" => "for the sale to be recorded", "games" => games.map(&:id) })
         return :waiting
       end
@@ -118,6 +126,28 @@ module Settlements
       else
         review(payment, score, reasons, suggestion)
       end
+    end
+
+    # One game, named by opponent, with nothing else it could mean, and the
+    # whole payment for it (a "half of 1st ticket" doesn't say the price).
+    def records_sale?(category, references, picks, games)
+      category == "settlement" && references.one? && games.one? && references.first.team_ids.any? &&
+        !references.first.partial && picks.none? { |p| p[:ambiguous] }
+    end
+
+    def record_sale(payment, candidate, reasons)
+      game = candidate.game
+      reasons = reasons + [ "no sale was recorded for that game, so it was recorded from this payment" ]
+      PartnerPayment.transaction do
+        SaleRecorder.record!(payment, game, payment.amount_cents)
+        Allocator.allocate!(payment, game, payment.amount_cents, method: "auto", confidence: candidate.score,
+                            reason: "memo “#{payment.memo}”: #{reasons.uniq.join('; ')}")
+        payment.update!(match_confidence: candidate.score,
+                        match_details: details(candidate.score, reasons, [ [ game, payment.amount_cents ] ]))
+      end
+      :recorded
+    rescue SaleRecorder::Error => e
+      review(payment, candidate.score, reasons + [ "no sale was recorded and it couldn't be recorded from this payment (#{e.message})" ], [])
     end
 
     # Best game for one memo reference.

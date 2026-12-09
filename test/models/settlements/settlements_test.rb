@@ -190,16 +190,57 @@ class SettlementsTest < ActiveSupport::TestCase
   end
 
   test "a payment that arrives before its sale is entered settles once it is" do
-    g = game("IND", "2026-10-13", type: "preseason")
-    import([ "2026-10-07", "156.75", "Thunder vs pacers preseason ⚡️" ])
-    p = payment("Thunder vs pacers preseason ⚡️")
+    hawks = game("ATL", "2026-11-18", sold: [ 200, 200, 200 ])
+    pacers = game("IND", "2026-10-13", type: "preseason")
+    memo = "Thunder vs hawks 11/18 AND Thunder vs pacers preseason ⚡️"
+    import([ "2026-10-20", "456.75", memo ])
+    p = payment(memo)
     assert_equal "unmatched", p.status
     assert_equal "for the sale to be recorded", p.match_details["waiting"]
+    assert_empty pacers.tickets, "one payment for two games doesn't say what each sold for"
 
-    3.times { |i| g.tickets.create!(seat_number: i + 1, sale_price: 104.50) }
+    3.times { |i| pacers.tickets.create!(seat_number: i + 1, sale_price: 104.50) }
     Settlements::Matcher.new.run
     assert_equal "matched", p.reload.status
-    assert_equal :paid, balance(g).status
+    assert_equal [ :paid, :paid ], [ hawks, pacers ].map { |g| balance(g).status }
+  end
+
+  test "a payment naming one game with no sale recorded records the sale and settles it" do
+    g = game("MIN", "2026-11-25")
+    import([ "2026-11-27", "434.63", "Thunder vs Twolves 11/25 ⚡" ])
+
+    p = payment("Thunder vs Twolves 11/25 ⚡")
+    tickets = g.tickets.order(:seat_number)
+    assert_equal "matched", p.status
+    assert_equal [ 1, 2, 3 ], tickets.pluck(:seat_number)
+    assert_equal %w[289.76 289.75 289.75].map { BigDecimal(it) }, tickets.pluck(:sale_price)
+    assert tickets.all? { it.payout_received_by == "partner" && it.notes.include?("Check the seats and price") }
+    assert_equal Date.new(2026, 11, 25), tickets.first.sold_on
+    assert_equal [ 43_463, :paid ], [ balance(g).expected_cents, balance(g).status ]
+    assert_equal %w[recorded_sale allocated], p.audit_events.order(:id).pluck(:action).last(2)
+  end
+
+  test "a recorded sale uses the listed seats, and never seats on a hold" do
+    listed = game("CLE", "2026-11-04")
+    listing = listed.listings.create!(platform: "ticketmaster", ask_price: 100, seat_numbers: [ 2, 3 ])
+    held = game("BKN", "2026-12-02")
+    held.listings.create!(kind: "hold", seat_numbers: [ 1 ])
+    import([ "2026-11-05", "155.00", "Thunder vs Cavs 11/4" ], [ "2026-12-03", "120.00", "Thunder vs nets 12/2" ])
+
+    assert_equal [ 2, 3 ], listed.tickets.order(:seat_number).pluck(:seat_number)
+    assert_equal [ "ended", "sold" ], listing.reload.slice(:status, :end_reason).values
+    assert_equal [ 2, 3 ], held.tickets.order(:seat_number).pluck(:seat_number)
+    assert_equal [ :paid, :paid ], [ listed, held ].map { |g| balance(g).status }
+  end
+
+  test "a partial payment, or one that could mean two unsold games, waits for the sale" do
+    cavs = game("CLE", "2026-11-04")
+    game("ATL", "2026-11-18")
+    game("ATL", "2026-12-20")
+    import([ "2026-11-05", "77.50", "Thunder vs Cavs 11/4 half of 1st ticket" ], [ "2026-11-30", "200.00", "Thunder vs hawks" ])
+
+    assert_equal [ "unmatched", "unmatched" ], [ payment("Thunder vs Cavs 11/4 half of 1st ticket"), payment("Thunder vs hawks") ].map(&:status)
+    assert_equal 0, Ticket.where(game: [ cavs, *@season.games.where(opponent: @teams["ATL"]) ]).count
   end
 
   # --- imports ---------------------------------------------------------------

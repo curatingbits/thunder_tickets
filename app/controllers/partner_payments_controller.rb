@@ -14,6 +14,7 @@ class PartnerPaymentsController < ApplicationController
 
   def show
     @games = settleable_games
+    @unsold_games = unsold_games
   end
 
   def new
@@ -53,15 +54,23 @@ class PartnerPaymentsController < ApplicationController
     redirect_to @payment, alert: e.message
   end
 
+  # A game with no sale recorded gets one from this payment first.
   def allocate
-    game = settleable_games.find { |g| g.id == params[:game_id].to_i } or return redirect_to(@payment, alert: "Pick a game.")
+    game = (settleable_games + unsold_games).find { |g| g.id == params[:game_id].to_i } or
+      return redirect_to(@payment, alert: "Pick a game.")
     cents = (BigDecimal(params[:amount].to_s) * 100).round.to_i
-    Settlements::Allocator.allocate!(@payment, game, cents, method: "manual", user: current_user,
-                                     reason: params[:reason].presence || "allocated by #{current_user.name}")
-    redirect_to @payment, notice: "Allocated #{helpers.number_to_currency(cents / 100.0)} to #{game.opponent.name}."
+    recorded = PartnerPayment.transaction do
+      sold = unsold_games.include?(game) && Settlements::SaleRecorder.record!(@payment, game, cents, user: current_user)
+      Settlements::Allocator.allocate!(@payment, game, cents, method: "manual", user: current_user,
+                                       reason: params[:reason].presence || "allocated by #{current_user.name}")
+      sold
+    end
+    notice = "Allocated #{helpers.number_to_currency(cents / 100.0)} to #{game.opponent.name}."
+    notice += " Recorded the sale on seats #{recorded.map(&:seat_number).to_sentence}; check it on the game page." if recorded
+    redirect_to @payment, notice: notice
   rescue ArgumentError
     redirect_to @payment, alert: "Amount must be a number."
-  rescue Settlements::Allocator::Error => e
+  rescue Settlements::Allocator::Error, Settlements::SaleRecorder::Error => e
     redirect_to @payment, alert: e.message
   end
 
@@ -89,7 +98,13 @@ class PartnerPaymentsController < ApplicationController
   end
 
   def settleable_games
-    Settlements::Ledger.new.balances.map(&:game)
+    @settleable_games ||= Settlements::Ledger.new.balances.map(&:game)
+  end
+
+  # Games in tracked seasons with no sale recorded yet, most recent first.
+  def unsold_games
+    @unsold_games ||= Game.where(season: Season.where(settlement_tracked: true)).where.missing(:tickets)
+                          .where.not(id: settleable_games.map(&:id)).includes(:opponent).order(game_date: :desc).to_a
   end
 
   def manual_params

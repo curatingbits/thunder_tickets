@@ -56,10 +56,11 @@ class Ticket < ApplicationRecord
     SettlementRematchJob.perform_later if game.season.settlement_tracked && PartnerPayment.where(status: "unmatched").exists?
   end
 
-  # Once every seat on a listing has sold, the listing is done.
+  # Once every seat on a listing has sold, the listing is done. Asks the
+  # database: a game whose tickets are already loaded doesn't have this one yet.
   def close_sold_out_listing
     return unless listing&.active?
-    return unless (listing.seat_numbers - game.tickets.pluck(:seat_number)).empty?
+    return unless (listing.seat_numbers - Ticket.where(game_id: game_id).pluck(:seat_number)).empty?
 
     listing.update!(status: "ended", end_reason: "sold", ended_at: Time.current)
     ListingEvent.create!(game: game, listing: listing, action: "ended", price_before: listing.ask_price,

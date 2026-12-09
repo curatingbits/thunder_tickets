@@ -112,6 +112,30 @@ class MoneyTest < ActionDispatch::IntegrationTest
     assert_equal %w[allocated voided status], payment.audit_events.order(:id).pluck(:action)
   end
 
+  test "a game with no sale recorded can be picked by hand, which records its sale" do
+    unsold = @season.games.create!(game_number: 301, game_date: Date.current - 5, opponent: teams(:clippers),
+                                   cost_per_ticket: 150, parking_cost: 8.7, game_type: "regular")
+    post_import(transactions: [ tx("1", "45.00", "Thunder ⚡") ])
+    payment = PartnerPayment.sole
+    sign_in
+
+    get partner_payment_path(payment)
+    assert_select "optgroup[label='Sold'] option", text: /Houston Rockets/
+    assert_select "optgroup[label='No sale recorded yet'] option", text: /Los Angeles Clippers/
+
+    post allocate_partner_payment_path(payment), params: { game_id: unsold.id, amount: "45.00" }
+    assert_redirected_to partner_payment_path(payment)
+    assert_match(/Recorded the sale on seats 1, 2, and 3/, flash[:notice])
+    assert_equal [ 30, 30, 30 ], unsold.tickets.order(:seat_number).pluck(:sale_price).map(&:to_i)
+    assert_equal [ "matched", :paid ], [ payment.reload.status, Settlements::Ledger.new.for_game(unsold).status ]
+
+    post allocate_partner_payment_path(PartnerPayment.create!(source: "manual", external_id: "m-2", direction: "incoming",
+                                                              amount_cents: 1000, occurred_on: Date.current, memo: "x",
+                                                              counterparty: "Pat Partner")),
+         params: { game_id: unsold.id, amount: "10.00" }
+    assert_equal 3, unsold.tickets.count, "a game with a sale is never recorded twice"
+  end
+
   test "a payment entered by hand is matched like any other" do
     sign_in
     post partner_payments_path, params: { partner_payment: { occurred_on: Date.current.iso8601, direction: "incoming",
