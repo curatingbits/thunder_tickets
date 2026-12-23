@@ -18,6 +18,7 @@
   <% else %>
     <% m = snap.buyer_fee_multiplier %>
     <% ours = Market::Assessment.our_all_in(status, m.to_f) %>
+    <% our_list = Market::Assessment.our_list(status, m.to_f) %>
     <% assessment = Market::Assessment.call(listing_status: status, our_all_in: ours, market_value: snap.market_value.to_f,
                                             confidence: snap.confidence_now, settings: Market::Settings.for(game.season)) %>
 
@@ -46,7 +47,7 @@
       </div>
       <% if ours %>
         <p class="text-sm text-content mt-2">
-          Ours: <span class="figure font-semibold"><%= dollars(ours) %></span> all-in,
+          Ours: <% if our_list %>listed at <span class="figure font-semibold"><%= dollars(our_list) %></span>, <% end %><span class="figure"><%= dollars(ours) %></span> all-in,
           <%= ((ours / snap.market_value.to_f - 1) * 100).round.then { |pct| pct.zero? ? "right at market" : "#{pct.abs}% #{pct.positive? ? "above" : "below"} market" } %>.
         </p>
       <% end %>

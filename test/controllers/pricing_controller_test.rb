@@ -56,6 +56,35 @@ class PricingControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[data-seat-map-link='#{@game.id}'][href=?]", seat_map_path(game_id: @game.id)
   end
 
+  # Duggan, 2026-12-22: listed at $150 and $491, shown as $182 and $597.
+  test "our price is the list price we entered, with the buyer's all-in price under it" do
+    { 182.25 => %w[$150 $182], 596.57 => %w[$491 $597] }.each do |all_in, (list, buyers)|
+      @game.listings.destroy_all
+      listing = @game.listings.create!(seat_numbers: [ 1, 2, 3 ], platform: "ticketmaster", ask_price: all_in,
+                                       ask_price_basis: "buyer_all_in", verified_at: Time.current)
+
+      get pricing_path
+      assert_select "tr[data-pricing-game='#{@game.id}'] [data-our-price]", text: /\A\s*#{Regexp.escape(list)}\s+#{Regexp.escape(buyers)} all-in\s*\z/
+
+      get game_path(@game)
+      assert_select "[data-listing='#{listing.id}']", text: /at #{Regexp.escape(list)}\.00 \(\$#{all_in} all-in\)/
+      assert_select "[data-market-card]", text: /listed at #{Regexp.escape(list)}/
+    end
+  end
+
+  test "the market price is on the same list basis as ours" do
+    get pricing_path
+    list = (@snapshot.market_value / @snapshot.buyer_fee_multiplier).round
+    assert_select "tr[data-pricing-game='#{@game.id}'] [data-market-price]", text: /\A\s*\$#{list}\s+\$#{@snapshot.market_value.round} all-in/
+  end
+
+  test "another platform's all-in price isn't converted with Ticketmaster's fee" do
+    @game.listings.create!(seat_numbers: [ 1, 2, 3 ], platform: "stubhub", ask_price: 200,
+                           ask_price_basis: "buyer_all_in", verified_at: Time.current)
+    get pricing_path
+    assert_select "tr[data-pricing-game='#{@game.id}'] [data-our-price]", text: /\A\s*\$200\s+all-in\s*\z/
+  end
+
   test "filters narrow the board" do
     @game.listings.create!(seat_numbers: [ 1, 2, 3 ], platform: "ticketmaster", ask_price: 400, verified_at: Time.current)
 

@@ -29,7 +29,7 @@
 
           <div class="flex flex-wrap gap-2 mt-3">
             <% status.listings.each do |listing| %>
-              <%= button_to "Still listed at #{number_to_currency(listing.ask_price)}", verify_game_listing_path(game, listing),
+              <%= button_to "Still listed at #{listing_price_text(listing)}", verify_game_listing_path(game, listing),
                     class: "btn-secondary text-sm py-1.5 px-3 min-h-[36px]" %>
               <%= link_to "Change price", edit_game_listing_path(game, listing), class: "btn-secondary text-sm py-1.5 px-3 min-h-[36px]" %>
             <% end %>

@@ -45,6 +45,19 @@ module Market
       (list * multiplier).round(2)
     end
 
+    # The list price behind an all-in price. Buyers see whole-dollar list
+    # prices rounded to the cent after fees, so $596.57 is $491, not $491.004.
+    def list_from_all_in(all_in, multiplier)
+      list = all_in.to_f / multiplier.to_f
+      (list - list.round).abs <= TOLERANCE ? list.round.to_f : list.round(2)
+    end
+
+    # The multiplier the latest scan used, or the one in Settings.
+    def current_multiplier
+      (MarketSnapshot.valid.order(captured_at: :desc).pick(:buyer_fee_multiplier) ||
+        AppSetting.get("pricing.buyer_fee_multiplier")).to_f
+    end
+
     # Median seller fee measured from Ticketmaster sales that were linked to
     # a listing (payout vs list price), with how many sales it's based on.
     def measured_seller_fee

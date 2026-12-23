@@ -23,7 +23,7 @@
                 <p class="font-semibold text-content-strong"><%= seat_list(listing.open_seats) %> held</p>
               <% else %>
                 <p class="font-semibold text-content-strong">
-                  <%= seat_list(listing.open_seats) %> at <%= number_to_currency(listing.ask_price) %><%= " all-in" if listing.all_in_price? %>
+                  <%= seat_list(listing.open_seats) %> at <%= listing_price_text(listing) %>
                 </p>
                 <p class="text-xs text-muted mt-0.5">
                   <%= listing.platform_name %><%= " · #{listing.account_user.name}'s account" if listing.account_user %>

@@ -29,10 +29,16 @@ module Market
     # Our asking price on the all-in basis the market is read in: the lowest
     # active listing, converted from list price if that's how it was entered.
     def our_all_in(listing_status, multiplier)
-      prices = listing_status.listings.select(&:listing?).map do |listing|
-        listing.all_in_price? ? listing.ask_price.to_f : FeeModel.all_in(listing.ask_price.to_f, multiplier)
-      end
-      prices.min
+      listing_status.listings.select(&:listing?).map { |listing| listing_all_in(listing, multiplier) }.min
+    end
+
+    # The list price of that same listing: the number we entered.
+    def our_list(listing_status, multiplier)
+      listing_status.listings.select(&:listing?).min_by { |listing| listing_all_in(listing, multiplier) }&.list_price(multiplier)
+    end
+
+    def listing_all_in(listing, multiplier)
+      listing.all_in_price? ? listing.ask_price.to_f : FeeModel.all_in(listing.ask_price.to_f, multiplier)
     end
   end
 end

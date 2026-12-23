@@ -40,6 +40,14 @@ class Listing < ApplicationRecord
   def platform_name = PLATFORMS[platform]
   def all_in_price? = ask_price_basis == "buyer_all_in"
 
+  # What we typed in, per ticket. An all-in price converts only on
+  # Ticketmaster: the multiplier is its fee, not other platforms'.
+  def list_price(multiplier)
+    return ask_price.to_f unless all_in_price?
+
+    Market::FeeModel.list_from_all_in(ask_price, multiplier) if platform == "ticketmaster"
+  end
+
   # Seats this listing still covers: the ones it listed that haven't sold.
   def open_seats
     seat_numbers - game.tickets.map(&:seat_number)

@@ -57,7 +57,7 @@ module Reports
 
     def listing_events
       @listing_events ||= ListingEvent.joins(:game).where(games: { season_id: season.id }).where(occurred_at: range)
-                                      .includes(:user, game: :opponent).order(:occurred_at, :id).to_a
+                                      .includes(:user, :listing, :market_snapshot, game: :opponent).order(:occurred_at, :id).to_a
     end
 
     def payments

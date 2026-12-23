@@ -27,9 +27,17 @@
             <div class="text-xs text-muted"><%= game_when(row.game) %></div>
           </td>
           <td><%= listing_status_chip(row.status) %></td>
-          <td class="num figure"><%= row.our_all_in ? dollars(row.our_all_in) : "—" %></td>
-          <td class="num figure">
-            <%= dollars(snap&.market_value) %>
+          <td class="num figure" data-our-price>
+            <%= dollars(row.our_list || row.our_all_in) %>
+            <% if row.our_all_in %>
+              <div class="text-xs text-muted whitespace-nowrap"><%= "#{dollars(row.our_all_in)} " if row.our_list %>all-in</div>
+            <% end %>
+          </td>
+          <td class="num figure" data-market-price>
+            <%= dollars(row.market_list) %>
+            <% if snap&.market_value %>
+              <div class="text-xs text-muted whitespace-nowrap"><%= dollars(snap.market_value) %> all-in</div>
+            <% end %>
             <% if snap&.market_value_change_pct %>
               <div class="text-xs <%= snap.market_value_change_pct.negative? ? "text-warning" : "text-content-dim" %>">
                 <%= snap.market_value_change_pct.positive? ? "+" : "" %><%= snap.market_value_change_pct.round %>% wk
@@ -69,15 +77,24 @@
         <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-subtle text-sm">
           <div>
             <p class="text-xs text-muted">Ours</p>
-            <p class="font-semibold text-content-strong figure"><%= row.our_all_in ? dollars(row.our_all_in) : "—" %></p>
+            <p class="font-semibold text-content-strong figure"><%= dollars(row.our_list || row.our_all_in) %></p>
+            <% if row.our_all_in %>
+              <p class="text-xs text-muted figure"><%= "#{dollars(row.our_all_in)} " if row.our_list %>all-in</p>
+            <% end %>
           </div>
           <div>
             <p class="text-xs text-muted">Market</p>
-            <p class="font-semibold text-content-strong figure"><%= dollars(snap&.market_value) %></p>
+            <p class="font-semibold text-content-strong figure"><%= dollars(row.market_list) %></p>
+            <% if snap&.market_value %>
+              <p class="text-xs text-muted figure"><%= dollars(snap.market_value) %> all-in</p>
+            <% end %>
           </div>
           <div>
             <p class="text-xs text-muted">List at</p>
             <p class="font-semibold text-content-strong figure"><%= dollars(snap&.recommended_list_price) %></p>
+            <% if snap&.recommended_all_in %>
+              <p class="text-xs text-muted figure"><%= dollars(snap.recommended_all_in) %> all-in</p>
+            <% end %>
           </div>
         </div>
         <div class="flex flex-wrap gap-1.5 mt-3 <%= "pr-16" if snap %>">

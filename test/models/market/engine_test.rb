@@ -224,5 +224,15 @@ class Market::EngineTest < ActiveSupport::TestCase
     assert_equal "insufficient_data", assess.(255.15, nil)
     assert_equal "insufficient_data", assess.(255.15, 250.0, 20)
     assert_equal 255.15, Market::Assessment.our_all_in(status.(), 1.215)
+    assert_equal 210.0, Market::Assessment.our_list(status.(), 1.215)
+  end
+
+  test "list prices come back from all-in prices as the whole dollars we entered" do
+    # Every one of our listings in the 2026-12-22 research.
+    { 467.78 => 385, 289.17 => 238, 215.06 => 177, 244.22 => 201, 208.98 => 172, 160.38 => 132, 182.25 => 150, 379.08 => 312,
+      829.85 => 683, 196.83 => 162, 544.32 => 448, 596.57 => 491, 195.62 => 161 }.each do |all_in, list|
+      assert_equal list, Market::FeeModel.list_from_all_in(all_in, 1.215)
+    end
+    assert_equal 164.61, Market::FeeModel.list_from_all_in(200, 1.215), "not a whole-dollar list price"
   end
 end

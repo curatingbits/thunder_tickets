@@ -41,11 +41,22 @@ module ListingStatusHelper
   end
 
   def ask_price_text(result)
-    prices = result.ask_prices
-    return "an unknown price" if prices.empty?
+    listings = result.listings.select(&:listing?).sort_by(&:ask_price)
+    return "an unknown price" if listings.empty?
 
-    text = prices.one? ? number_to_currency(prices.first) : "#{number_to_currency(prices.first)}–#{number_to_currency(prices.last)}"
-    result.listings.any?(&:all_in_price?) ? "#{text} all-in" : text
+    listings.map { |listing| listing_price_text(listing) }.uniq.join(" and ")
+  end
+
+  # "$150.00 ($182.25 all-in)": the price we entered, then what buyers see.
+  def listing_price_text(listing)
+    return number_to_currency(listing.ask_price) unless listing.all_in_price?
+
+    @fee_multiplier ||= Market::FeeModel.current_multiplier
+    list_and_all_in(listing.list_price(@fee_multiplier), listing.ask_price)
+  end
+
+  def list_and_all_in(list, all_in)
+    list ? "#{number_to_currency(list)} (#{number_to_currency(all_in)} all-in)" : "#{number_to_currency(all_in)} all-in"
   end
 
   def seat_list(seats)
@@ -61,12 +72,24 @@ module ListingStatusHelper
 
   def listing_event_action_text(event)
     case event.action
-    when "listed" then "Listed at #{number_to_currency(event.price_after)}"
-    when "price_changed" then "Price #{number_to_currency(event.price_before)} → #{number_to_currency(event.price_after)}"
-    when "verified" then event.price_after ? "Confirmed still listed at #{number_to_currency(event.price_after)}" : "Confirmed still listed"
+    when "listed" then "Listed at #{event_price(event, event.price_after)}"
+    when "price_changed" then "Price #{event_price(event, event.price_before)} → #{event_price(event, event.price_after)}"
+    when "verified" then event.price_after ? "Confirmed still listed at #{event_price(event, event.price_after)}" : "Confirmed still listed"
     when "verified_unlisted" then "Confirmed not listed"
     when "held" then "Seats held"
     when "ended" then "Ended: #{event.note.presence || "listing closed"}"
     end
+  end
+
+  # The research records all-in prices. People record the price as entered,
+  # except when they confirm a listing the research priced.
+  def event_price(event, price)
+    if event.user_id
+      listing = event.listing
+      return listing&.all_in_price? && listing.ask_price == price ? listing_price_text(listing) : number_to_currency(price)
+    end
+    return number_to_currency(price) if event.market_snapshot.nil?
+
+    list_and_all_in(Market::FeeModel.list_from_all_in(price, event.market_snapshot.buyer_fee_multiplier), price)
   end
 end

@@ -3,7 +3,8 @@ module Market
   # latest market snapshot and an assessment of our price against it. Built
   # fresh on each request; nothing here is stored.
   class Board
-    Row = Data.define(:game, :status, :snapshot, :assessment, :our_all_in, :confidence, :freshness) do
+    Row = Data.define(:game, :status, :snapshot, :assessment, :our_all_in, :our_list, :confidence, :freshness) do
+      def market_list = snapshot&.market_value && snapshot.market_value / snapshot.buyer_fee_multiplier
       def seats_to_sell = status.open_seats.size - status.held_seats.size
       def unsold? = status.open_seats.any?
       def needs_action? = assessment.in?(%w[overpriced underpriced not_listed needs_verification])
@@ -52,7 +53,7 @@ module Market
           "no_data"
         end
       Row.new(game: game, status: status, snapshot: snapshot, assessment: assessment, our_all_in: ours,
-              confidence: confidence, freshness: snapshot&.freshness(@now))
+              our_list: Assessment.our_list(status, multiplier), confidence: confidence, freshness: snapshot&.freshness(@now))
     end
   end
 end
