@@ -177,7 +177,8 @@ module Market
         our_ask_price: status.ask_prices.first, our_ask_basis: status.listings.find(&:listing?)&.ask_price_basis,
         our_all_in: our_all_in&.round(2),
         assessment: Assessment.call(listing_status: status, our_all_in: our_all_in, market_value: valuation.market,
-                                    confidence: confidence, settings: settings),
+                                    confidence: confidence, settings: settings,
+                                    target_all_in: (recommended_all_in unless valuation.insufficient)),
         observed_our_listing: @observations.any? { |o| o.excluded_reason == "ours" },
         previous_snapshot: previous, market_value_change_pct: change, section_count_change: supply_change
       }

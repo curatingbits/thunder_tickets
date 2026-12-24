@@ -52,7 +52,7 @@
               <span class="text-muted">—</span>
             <% end %>
           </td>
-          <td><%= assessment_chip(row.assessment) %></td>
+          <td><%= assessment_chip(row.assessment, target_list: snap&.recommended_list_price) %></td>
           <td><%= confidence_chip(row.confidence) if snap %></td>
           <td><%= freshness_chip(snap) %></td>
         </tr>
@@ -72,7 +72,7 @@
             <p class="font-bold text-content-strong truncate">vs <%= row.game.opponent.name %></p>
             <p class="text-sm text-content-dim"><%= game_when(row.game) %></p>
           </div>
-          <%= assessment_chip(row.assessment) %>
+          <%= assessment_chip(row.assessment, target_list: snap&.recommended_list_price) %>
         </div>
         <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-subtle text-sm">
           <div>

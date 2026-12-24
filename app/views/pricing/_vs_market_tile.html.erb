@@ -4,7 +4,7 @@
   <p class="section-label">Our prices vs the market</p>
   <% if counts.any? %>
     <div class="flex flex-wrap gap-2 mt-3">
-      <% [ [ "overpriced", "overpriced" ], [ "underpriced", "underpriced" ], [ "competitive", nil ],
+      <% [ [ "overpriced", "overpriced" ], [ "underpriced", "underpriced" ], [ "raise", "action" ], [ "lower", "action" ], [ "competitive", nil ],
            [ "not_listed", "not_listed" ], [ "needs_verification", "verify" ], [ "insufficient_data", nil ], [ "no_data", nil ] ].each do |assessment, filter| %>
         <% next unless counts[assessment].to_i.positive? %>
         <%= link_to (filter ? pricing_path(filter: filter) : pricing_path), class: "inline-flex items-center gap-1.5" do %>

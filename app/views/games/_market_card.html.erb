@@ -20,7 +20,8 @@
     <% ours = Market::Assessment.our_all_in(status, m.to_f) %>
     <% our_list = Market::Assessment.our_list(status, m.to_f) %>
     <% assessment = Market::Assessment.call(listing_status: status, our_all_in: ours, market_value: snap.market_value.to_f,
-                                            confidence: snap.confidence_now, settings: Market::Settings.for(game.season)) %>
+                                            confidence: snap.confidence_now, settings: Market::Settings.for(game.season),
+                                            target_all_in: snap.recommended_all_in&.to_f) %>
 
     <%# Price band: competitive, market, premium, all-in per ticket. %>
     <div class="grid grid-cols-3 gap-2 text-center">
@@ -43,7 +44,7 @@
             <span class="text-sm font-medium text-content-dim">(<%= strategy_label(snap.recommended_strategy).downcase %>)</span>
           </p>
         </div>
-        <%= assessment_chip(assessment) %>
+        <%= assessment_chip(assessment, target_list: snap.recommended_list_price) %>
       </div>
       <% if ours %>
         <p class="text-sm text-content mt-2">

@@ -7,7 +7,7 @@ module Market
       def market_list = snapshot&.market_value && snapshot.market_value / snapshot.buyer_fee_multiplier
       def seats_to_sell = status.open_seats.size - status.held_seats.size
       def unsold? = status.open_seats.any?
-      def needs_action? = assessment.in?(%w[overpriced underpriced not_listed needs_verification])
+      def needs_action? = assessment.in?(%w[overpriced underpriced raise lower not_listed needs_verification])
     end
 
     attr_reader :season, :settings
@@ -46,7 +46,7 @@ module Market
       assessment =
         if snapshot
           Assessment.call(listing_status: status, our_all_in: ours, market_value: snapshot.market_value&.to_f,
-                          confidence: confidence, settings: @settings)
+                          confidence: confidence, settings: @settings, target_all_in: snapshot.recommended_all_in&.to_f)
         elsif status.open_seats.any? && status.status.in?(%i[not_listed needs_verification])
           status.status.to_s
         elsif status.open_seats.any? && status.status != :reserved

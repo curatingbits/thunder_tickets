@@ -96,6 +96,24 @@ class PricingControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-pricing-game='#{@game.id}']", count: 0
   end
 
+  test "a price well under the recommendation says raise it, not competitive" do
+    # Mark's Portland card: listed $201 ($244 all-in), market $260, List at $234 ($283 all-in).
+    MarketSnapshot.where(id: @snapshot.id).update_all(market_value: 260, premium_price: 283, recommended_strategy: "premium",
+                                                      recommended_list_price: 234, buyer_fee_multiplier: 1.215)
+    @game.listings.create!(seat_numbers: [ 1, 2, 3 ], platform: "ticketmaster", ask_price: 201, verified_at: Time.current)
+
+    get pricing_path
+    assert_select "[data-pricing-game='#{@game.id}'] [data-assessment='raise']", text: "↑ Raise to $234", minimum: 1
+    assert_select "[data-pricing-game='#{@game.id}'] [data-assessment='competitive']", count: 0
+
+    get pricing_path(filter: "action")
+    assert_select "[data-pricing-game='#{@game.id}']", minimum: 1
+
+    @game.listings.sole.update!(ask_price: 232)
+    get pricing_path
+    assert_select "[data-pricing-game='#{@game.id}'] [data-assessment='competitive']", text: "On target", minimum: 1
+  end
+
   test "the game page shows the market card with the listings read" do
     get game_path(@game)
 

@@ -2,17 +2,23 @@ module PricingHelper
   ASSESSMENTS = {
     "overpriced" => [ "Overpriced", :warning, "↑" ],
     "underpriced" => [ "Underpriced", :warning, "↓" ],
-    "competitive" => [ "Competitive", :positive, nil ],
+    "raise" => [ "Raise price", :warning, "↑" ],
+    "lower" => [ "Lower price", :warning, "↓" ],
+    "competitive" => [ "On target", :positive, nil ],
     "not_listed" => [ "Not listed", :warning, nil ],
     "needs_verification" => [ "Verify listing", :highlight, nil ],
     "insufficient_data" => [ "Insufficient data", :neutral, nil ],
     "no_data" => [ "No market data", :neutral, nil ]
   }.freeze
 
-  def assessment_chip(assessment)
+  # Raise/lower name the recommended list price when we know it.
+  def assessment_chip(assessment, target_list: nil)
     return if assessment.nil?
 
     label, tone, arrow = ASSESSMENTS.fetch(assessment)
+    if target_list && assessment.in?(%w[raise lower])
+      label = "#{assessment == "raise" ? "Raise" : "Lower"} to #{dollars(target_list)}"
+    end
     status_chip([ arrow, label ].compact.join(" "), tone: tone, data: { assessment: assessment })
   end
 

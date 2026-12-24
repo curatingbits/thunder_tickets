@@ -227,6 +227,23 @@ class Market::EngineTest < ActiveSupport::TestCase
     assert_equal 210.0, Market::Assessment.our_list(status.(), 1.215)
   end
 
+  test "inside the market range, the assessment checks our price against the recommended list price" do
+    game = games(:current_future)
+    game.listings.create!(seat_numbers: [ 1, 2, 3 ], platform: "ticketmaster", ask_price: 201, verified_at: Time.current)
+    assess = ->(ours, target) {
+      Market::Assessment.call(listing_status: game.reload.listing_status, our_all_in: ours, market_value: 260.0,
+                              confidence: 52, settings: @settings, target_all_in: target)
+    }
+
+    # Mark's Portland card: $244 all-in, $260 market, List at $283 all-in.
+    assert_equal "raise", assess.(244.0, 283.0)
+    assert_equal "lower", assess.(270.0, 240.0)
+    assert_equal "competitive", assess.(244.0, 250.0), "within 5% of the target is on target"
+    assert_equal "competitive", assess.(244.0, nil), "no recommendation: judged against market only"
+    assert_equal "overpriced", assess.(320.0, 283.0), "far off market still wins"
+    assert_equal "underpriced", assess.(200.0, 283.0)
+  end
+
   test "list prices come back from all-in prices as the whole dollars we entered" do
     # Every one of our listings in the 2026-12-22 research.
     { 467.78 => 385, 289.17 => 238, 215.06 => 177, 244.22 => 201, 208.98 => 172, 160.38 => 132, 182.25 => 150, 379.08 => 312,
