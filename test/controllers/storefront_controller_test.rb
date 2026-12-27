@@ -92,6 +92,22 @@ class StorefrontControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an approved buyer's game leaves the page, and comes back if they're released" do
+    ask
+    request = TicketRequest.sole
+    assert_equal [ @game, 3, 165, "pending" ], [ request.game, request.seats, request.price_per_ticket, request.status ]
+
+    request.update!(status: "approved")
+    get storefront_path
+    assert_select "[data-offer]", count: 0
+    get storefront_game_path(@game)
+    assert_redirected_to storefront_path
+
+    request.decline!(user: users(:admin))
+    get storefront_path
+    assert_select "[data-offer='#{@game.id}']"
+  end
+
   test "one visitor can't flood us" do
     assert_enqueued_emails(5) { 7.times { ask } }
     assert_redirected_to storefront_path

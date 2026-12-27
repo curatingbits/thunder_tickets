@@ -16,7 +16,10 @@ module NavigationHelper
   # Everything else: the sidebar's second group on desktop, the More page on
   # phones.
   def secondary_nav_items
+    @pending_requests ||= TicketRequest.open_now.pending.count
     [
+      nav_item(:requests, @pending_requests.zero? ? "Requests" : "Requests (#{@pending_requests})", ticket_requests_path, :mail,
+               controllers: %w[ticket_requests]),
       nav_item(:buyers, "Buyers", buyers_path, :user_group, controllers: %w[buyers]),
       nav_item(:seasons, "Seasons", seasons_path, :calendar, controllers: %w[seasons], actions: %w[index]),
       nav_item(:users, "Users", users_path, :users, controllers: %w[users]),

@@ -1,0 +1,84 @@
+<% content_for :title, "Requests · MADR TICKETS" %>
+
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-bold text-content-strong">Requests</h1>
+      <p class="text-content-dim mt-2">People asking to buy from the public ticket page, first come first.</p>
+    </div>
+    <%= link_to "Public ticket page →", storefront_path, class: "text-sm text-accent hover:brightness-125", target: "_blank", rel: "noopener" %>
+  </div>
+
+  <% unless @venmo_handle %>
+    <p class="card border-warning/40 text-sm text-content" data-venmo-missing>
+      Add Mark's Venmo username in <%= link_to "Settings", settings_path, class: "text-accent hover:brightness-125" %> before approving anyone. It goes in the email that tells buyers how to pay.
+    </p>
+  <% end %>
+
+  <% @by_game.each do |game, requests| %>
+    <% taken = requests.find(&:approved?) %>
+    <section class="card" data-request-game="<%= game.id %>">
+      <h2 class="text-xl font-bold text-content-strong"><%= link_to "vs #{game.opponent.name}", game_path(game), class: "hover:text-accent" %></h2>
+      <p class="text-sm text-content-dim"><%= game_when(game) %></p>
+
+      <ol class="mt-4 divide-y divide-subtle border-t border-subtle">
+        <% requests.each_with_index do |request, index| %>
+          <li class="flex flex-col gap-4 py-4 last:pb-0 sm:flex-row sm:items-start sm:justify-between" data-request="<%= request.id %>">
+            <div class="min-w-0">
+              <p class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-content-strong"><%= (index + 1).ordinalize %>: <%= request.name %></span>
+                <% if request.approved? %><%= game.fully_sold? ? status_chip("Sold", tone: :positive) : status_chip("Approved, waiting for payment", tone: :accent) %><% end %>
+              </p>
+              <p class="mt-1 break-words text-sm text-content-dim">
+                <%= mail_to request.email, class: "text-accent hover:brightness-125" %><% if request.phone.present? %> · <%= link_to request.phone, "tel:#{request.phone.gsub(/[^+\d]/, "")}", class: "text-accent hover:brightness-125" %><% end %>
+              </p>
+              <p class="mt-1 text-sm text-content-dim">
+                <%= pluralize(request.seats, "seat") %> at <%= dollars(request.price_per_ticket) %>: <span class="figure text-content"><%= dollars(request.total) %></span>
+                · asked <%= request.created_at.strftime("%a, %b %-d at %-l:%M %p") %>
+              </p>
+              <% if request.approved? %>
+                <p class="mt-1 text-xs text-muted">Payment email sent <%= request.decided_at.strftime("%b %-d at %-l:%M %p") %><%= " · approved by #{request.decided_by.name.split.first}" if request.decided_by %></p>
+              <% end %>
+              <% if request.message.present? %><p class="mt-2 whitespace-pre-line break-words text-sm text-content"><%= request.message %></p><% end %>
+            </div>
+            <div class="flex shrink-0 gap-2">
+              <% if request.approved? %>
+                <% unless game.fully_sold? %>
+                  <%= link_to "Record the sale", game_path(game), class: "btn-primary text-sm" %>
+                  <%= button_to "Release", decline_ticket_request_path(request), class: "btn-secondary text-sm",
+                        form: { data: { turbo_confirm: "Release #{request.name}? The seats go back on the public page. This doesn't email them." } } %>
+                <% end %>
+              <% else %>
+                <% if @venmo_handle && !taken && game.tickets_available >= request.seats %>
+                  <%= button_to "Approve", approve_ticket_request_path(request), class: "btn-primary text-sm",
+                        form: { data: { turbo_confirm: "Email #{request.name} to pay #{dollars(request.total)} to @#{@venmo_handle}? Take these seats off Ticketmaster first so they can't sell twice." } } %>
+                <% end %>
+                <%= button_to "Pass", decline_ticket_request_path(request), class: "btn-secondary text-sm",
+                      form: { data: { turbo_confirm: "Pass on #{request.name}? This doesn't email them." } } %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+
+  <% if @by_game.empty? %>
+    <div class="card py-12 text-center"><p class="text-lg text-content-dim">No requests waiting.</p></div>
+  <% end %>
+
+  <% if @earlier.any? %>
+    <details class="card">
+      <summary class="cursor-pointer text-accent">Earlier requests</summary>
+      <ul class="mt-3 divide-y divide-subtle text-sm">
+        <% @earlier.each do |request| %>
+          <li class="py-2 text-content-dim">
+            <span class="text-content"><%= request.name %></span> · vs <%= request.game.opponent.name %>, <%= request.game.game_date.strftime("%b %-d") %>
+            · <%= { "pending" => "not answered", "approved" => "approved", "declined" => "passed" }.fetch(request.status) %>
+            · <%= mail_to request.email, class: "text-accent hover:brightness-125" %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>

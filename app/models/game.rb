@@ -3,6 +3,7 @@ class Game < ApplicationRecord
   belongs_to :opponent, class_name: "Team"
   has_many :tickets, dependent: :destroy
   has_many :listings, dependent: :destroy
+  has_many :ticket_requests, dependent: :destroy
   has_many :listing_events, dependent: :delete_all
   has_many :market_snapshots, dependent: :restrict_with_error
   has_one_attached :receipt_image

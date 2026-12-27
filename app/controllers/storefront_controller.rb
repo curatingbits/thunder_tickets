@@ -23,13 +23,14 @@ class StorefrontController < ActionController::Base
   end
 
   def create
-    @ticket_request = TicketRequest.new(request_params)
+    @ticket_request = TicketRequest.new(request_params) do |request|
+      request.assign_attributes(game: @offer.game, seats: @offer.seats, price_per_ticket: @offer.price)
+    end
     # A field people can't see: only bots fill it in. They get the same answer.
     return sent if params[:website].present?
-    return render(:show, status: :unprocessable_entity) unless @ticket_request.valid?
+    return render(:show, status: :unprocessable_entity) unless @ticket_request.save
 
-    StorefrontMailer.with(to: recipients, game: @offer.game, request: @ticket_request.attributes,
-                          price: @offer.price, seats: @offer.seats).ticket_request.deliver_later
+    StorefrontMailer.with(request: @ticket_request).ticket_request.deliver_later
     sent
   end
 
@@ -47,12 +48,6 @@ class StorefrontController < ActionController::Base
 
   def request_params
     params.fetch(:ticket_request, {}).permit(:name, :email, :phone, :message)
-  end
-
-  # One email to all of us, so each sees who else has it.
-  def recipients
-    chosen = AppSetting.get("direct.request_emails").to_s.split(",").map(&:strip).grep(URI::MailTo::EMAIL_REGEXP)
-    chosen.presence || User.active.order(:id).pluck(:email)
   end
 
   def sent

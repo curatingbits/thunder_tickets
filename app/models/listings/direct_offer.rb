@@ -12,7 +12,9 @@ module Listings
 
       markup = AppSetting.get("direct.markup_pct")
       multiplier = Market::FeeModel.current_multiplier
-      season.games.upcoming.includes(:opponent, :tickets, :listings, :season).order(:tipoff_at)
+      # An approved buyer is paying for these; they come back if released.
+      promised = TicketRequest.approved.select(:game_id)
+      season.games.upcoming.where.not(id: promised).includes(:opponent, :tickets, :listings, :season).order(:tipoff_at)
             .reject { |game| game.tipoff_at && game.tipoff_at <= now }
             .flat_map { |game| for_game(game, markup: markup, multiplier: multiplier) }
     end

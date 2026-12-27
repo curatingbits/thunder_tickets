@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_190000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -362,6 +362,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_190000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "ticket_requests", force: :cascade do |t|
+    t.integer "game_id", null: false
+    t.string "name", null: false
+    t.string "email", null: false
+    t.string "phone"
+    t.text "message"
+    t.integer "seats", null: false
+    t.integer "price_per_ticket", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "decided_at"
+    t.integer "decided_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_ticket_requests_on_decided_by_id"
+    t.index ["game_id"], name: "index_ticket_requests_on_game_id"
+    t.index ["game_id"], name: "index_ticket_requests_one_approved_per_game", unique: true, where: "status = 'approved'"
+    t.check_constraint "seats > 0 AND price_per_ticket > 0", name: "ticket_requests_positive"
+    t.check_constraint "status IN ('pending', 'approved', 'declined')", name: "ticket_requests_status"
+  end
+
   create_table "tickets", force: :cascade do |t|
     t.integer "game_id", null: false
     t.integer "seat_number"
@@ -431,6 +451,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_190000) do
   add_foreign_key "settlement_allocations", "settlement_allocations", column: "replaces_id"
   add_foreign_key "settlement_allocations", "users", column: "created_by_id"
   add_foreign_key "settlement_allocations", "users", column: "voided_by_id"
+  add_foreign_key "ticket_requests", "games"
+  add_foreign_key "ticket_requests", "users", column: "decided_by_id"
   add_foreign_key "tickets", "buyers"
   add_foreign_key "tickets", "games"
   add_foreign_key "tickets", "listings"

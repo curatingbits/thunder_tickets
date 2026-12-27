@@ -1,0 +1,18 @@
+Hi <%= raw @request.name %>,
+
+Good news: the seats are yours once you've paid.
+
+Thunder vs <%= raw @game.opponent.name %>
+<%= game_when(@game) %>, Paycom Center
+Section <%= @game.season.seat_section %>, Row <%= @game.season.seat_row %>, <%= pluralize(@request.seats, "seat") %>
+
+Total: $<%= number_with_delimiter(@request.total) %> (<%= @request.seats %> x $<%= number_with_delimiter(@request.price_per_ticket) %>)
+
+Pay on Venmo: @<%= @venmo_handle %> (<%= raw @payee %>)
+<%= raw @venmo_url %>
+
+Please put "<%= raw @note %>" in the note. When the payment arrives, we'll transfer the tickets to you at this email address.
+
+Changed your mind, or have a question? Just reply.
+
+MADR Tickets

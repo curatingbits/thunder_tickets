@@ -1,0 +1,16 @@
+<div style="font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1a1b26;max-width:560px">
+  <p>Hi <%= @request.name %>,</p>
+  <p>Good news: the seats are yours once you've paid.</p>
+  <div style="margin:20px 0;padding:20px;border:1px solid #d3d8e6;border-radius:12px">
+    <p style="margin:0;font-size:20px;font-weight:700">Thunder vs <%= @game.opponent.name %></p>
+    <p style="margin:4px 0 0;color:#4a5170"><%= game_when(@game) %>, Paycom Center</p>
+    <p style="margin:4px 0 0;color:#4a5170">Section <%= @game.season.seat_section %>, Row <%= @game.season.seat_row %>, <%= pluralize(@request.seats, "seat") %></p>
+    <p style="margin:16px 0 0;font-size:20px"><strong>$<%= number_with_delimiter(@request.total) %></strong>
+      <span style="font-size:14px;color:#4a5170"><%= @request.seats %> × $<%= number_with_delimiter(@request.price_per_ticket) %></span></p>
+  </div>
+  <p>Pay on Venmo: <strong>@<%= @venmo_handle %></strong> (<%= @payee %>)</p>
+  <p><%= link_to "Pay $#{number_with_delimiter(@request.total)} on Venmo", @venmo_url, style: "display:inline-block;padding:12px 20px;border-radius:8px;background:#2a5bc9;color:#ffffff;font-weight:600;text-decoration:none" %></p>
+  <p>Please put “<%= @note %>” in the note. When the payment arrives, we'll transfer the tickets to you at this email address.</p>
+  <p>Changed your mind, or have a question? Just reply.</p>
+  <p>MADR Tickets</p>
+</div>

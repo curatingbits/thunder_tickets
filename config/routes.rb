@@ -70,6 +70,14 @@ Rails.application.routes.draw do
   get "tickets/:id", to: "storefront#show", as: :storefront_game
   post "tickets/:id", to: "storefront#create"
 
+  # Buyers' requests from that page, for us to approve.
+  resources :ticket_requests, only: [ :index ] do
+    member do
+      post :approve
+      post :decline
+    end
+  end
+
   # Patterns in the market data, and the weekly report.
   get "insights", to: "insights#show", as: :insights
   get "reports/weekly", to: "reports#weekly", as: :weekly_report

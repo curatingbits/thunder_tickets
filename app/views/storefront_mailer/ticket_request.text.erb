@@ -1,13 +1,14 @@
-<%= raw @request[:name] %> asked for seats on the public ticket page.
+<%= raw @request.name %> asked for seats on the public ticket page.
 
 Game: vs <%= raw @game.opponent.name %>, <%= game_when(@game) %>
-Tickets: all <%= @seats %>, at $<%= @price %> each = $<%= @price * @seats %>
-Email: <%= raw @request[:email] %>
-<% if @request[:phone].present? %>Phone: <%= raw @request[:phone] %>
-<% end %><% if @request[:message].present? %>
+Tickets: all <%= @request.seats %>, at $<%= @request.price_per_ticket %> each = $<%= @request.total %>
+Email: <%= raw @request.email %>
+<% if @request.phone.present? %>Phone: <%= raw @request.phone %>
+<% end %><% if @request.message.present? %>
 Message:
-<%= raw @request[:message] %>
+<%= raw @request.message %>
 <% end %>
-Reply to answer the buyer, or reply all to copy each other in. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.
+Approve or pass here. Approving emails them how to pay on Venmo:
+<%= ticket_requests_url %>
 
-<%= game_url(@game) %>
+Nothing is held or sold yet. Replying to this email answers the buyer.
