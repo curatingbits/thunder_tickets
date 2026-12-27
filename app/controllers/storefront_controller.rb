@@ -19,19 +19,17 @@ class StorefrontController < ActionController::Base
   end
 
   def show
-    @ticket_request = TicketRequest.new(quantity: [ @offer.seats, 2 ].min)
+    @ticket_request = TicketRequest.new
   end
 
   def create
-    @ticket_request = TicketRequest.new(**request_params, seats_available: @offer.seats)
+    @ticket_request = TicketRequest.new(request_params)
     # A field people can't see: only bots fill it in. They get the same answer.
     return sent if params[:website].present?
     return render(:show, status: :unprocessable_entity) unless @ticket_request.valid?
 
-    details = @ticket_request.attributes.except("seats_available")
-    User.active.find_each do |user|
-      StorefrontMailer.with(user: user, game: @offer.game, request: details, price: @offer.price).ticket_request.deliver_later
-    end
+    StorefrontMailer.with(to: recipients, game: @offer.game, request: @ticket_request.attributes,
+                          price: @offer.price, seats: @offer.seats).ticket_request.deliver_later
     sent
   end
 
@@ -48,7 +46,13 @@ class StorefrontController < ActionController::Base
   end
 
   def request_params
-    params.fetch(:ticket_request, {}).permit(:name, :email, :phone, :quantity, :message).to_h.symbolize_keys
+    params.fetch(:ticket_request, {}).permit(:name, :email, :phone, :message)
+  end
+
+  # One email to all of us, so each sees who else has it.
+  def recipients
+    chosen = AppSetting.get("direct.request_emails").to_s.split(",").map(&:strip).grep(URI::MailTo::EMAIL_REGEXP)
+    chosen.presence || User.active.order(:id).pluck(:email)
   end
 
   def sent

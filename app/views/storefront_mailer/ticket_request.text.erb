@@ -1,13 +1,13 @@
 <%= raw @request[:name] %> asked for seats on the public ticket page.
 
 Game: vs <%= raw @game.opponent.name %>, <%= game_when(@game) %>
-Tickets: <%= @request[:quantity] %> at $<%= @price %> each = $<%= @price * @request[:quantity] %>
+Tickets: all <%= @seats %>, at $<%= @price %> each = $<%= @price * @seats %>
 Email: <%= raw @request[:email] %>
 <% if @request[:phone].present? %>Phone: <%= raw @request[:phone] %>
 <% end %><% if @request[:message].present? %>
 Message:
 <%= raw @request[:message] %>
 <% end %>
-Reply to this email to answer them. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.
+Reply to answer the buyer, or reply all to copy each other in. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.
 
 <%= game_url(@game) %>

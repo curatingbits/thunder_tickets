@@ -2,7 +2,7 @@
   <p><strong><%= @request[:name] %></strong> asked for seats on the public ticket page.</p>
   <p>
     <strong>vs <%= @game.opponent.name %></strong>, <%= game_when(@game) %><br>
-    <%= pluralize(@request[:quantity], "ticket") %> at $<%= @price %> each = <strong>$<%= @price * @request[:quantity] %></strong>
+    All <%= @seats %> seats at $<%= @price %> each = <strong>$<%= @price * @seats %></strong>
   </p>
   <p>
     Email: <%= mail_to @request[:email] %>
@@ -11,6 +11,6 @@
   <% if @request[:message].present? %>
     <blockquote style="margin:16px 0;padding-left:12px;border-left:3px solid #d95926"><%= simple_format(h(@request[:message])) %></blockquote>
   <% end %>
-  <p>Reply to this email to answer them. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.</p>
+  <p>Reply to answer the buyer, or reply all to copy each other in. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.</p>
   <p><%= link_to "Open the game in MADR Tickets", game_url(@game) %></p>
 </div>

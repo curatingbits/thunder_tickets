@@ -3,6 +3,7 @@ module Listings
   # price plus the direct markup (Settings, 10% by default), next to what the
   # same seats cost on Ticketmaster with fees. It reads our listings, so
   # listing, repricing, selling or holding seats updates the page by itself.
+  # The seats sell only as a set (Duggan, 2026-12-27), never one or two of three.
   class DirectOffer
     attr_reader :game, :listing
 
@@ -36,6 +37,8 @@ module Listings
 
     # Whole dollars per ticket.
     def price = (list_price.to_d * (1 + (@markup.to_d / 100))).round.to_i
+
+    def total = price * seats
 
     # What a buyer pays on Ticketmaster per ticket, when it's more than ours.
     def ticketmaster_price

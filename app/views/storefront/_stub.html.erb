@@ -12,7 +12,7 @@
       <%= content_tag(link ? :h2 : :h1, game.opponent.name, class: "text-lg font-bold leading-snug text-content-strong sm:text-xl") %>
       <p class="mt-1 text-sm text-content-dim"><%= game.tipoff_at ? game.tipoff_at.strftime("%-l:%M %p") : "Time to be announced" %> · Paycom Center</p>
       <p class="mt-1 text-sm text-content-dim">
-        Sec <%= game.season.seat_section %>, Row <%= game.season.seat_row %> · <%= pluralize(offer.seats, "seat") %><%= " together" if offer.seats > 1 && offer.together? %>
+        Sec <%= game.season.seat_section %>, Row <%= game.season.seat_row %> · <%= pluralize(offer.seats, "seat") %><%= " #{"together, " if offer.together?}sold as a set" if offer.seats > 1 %>
       </p>
     </div>
   </div>
@@ -25,6 +25,9 @@
       <p class="mt-1 text-xs font-semibold text-positive sm:text-sm">Save $<%= number_with_delimiter(offer.savings) %> each</p>
     <% else %>
       <p class="text-xs text-muted">per ticket</p>
+    <% end %>
+    <% if offer.seats > 1 %>
+      <p class="mt-1 text-xs text-muted">$<%= number_with_delimiter(offer.total) %> for all <%= offer.seats %></p>
     <% end %>
   </div>
 <% end %>
