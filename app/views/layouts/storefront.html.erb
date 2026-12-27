@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en" data-theme="<%= current_theme %>">
+  <head>
+    <% title = content_for(:title) || "Thunder tickets, direct from the owners · MADR Tickets" %>
+    <% description = content_for(:description) || "Section 101 Thunder seats, bought straight from the season ticket holders. No Ticketmaster fees." %>
+    <title><%= title %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="description" content="<%= description %>">
+    <%# For people we share the link with, not for search results. %>
+    <meta name="robots" content="noindex">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MADR Tickets">
+    <meta property="og:title" content="<%= title %>">
+    <meta property="og:description" content="<%= description %>">
+    <meta property="og:url" content="<%= request.base_url + request.path %>">
+    <meta property="og:image" content="<%= request.base_url %>/icon.png">
+    <%= theme_color_meta_tags %>
+    <%= csrf_meta_tags %>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <%= stylesheet_link_tag :app %>
+  </head>
+  <body class="min-h-full bg-canvas text-content">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
+      <header>
+        <%= link_to storefront_path, class: "inline-block", aria: { label: "MADR Tickets, all games" } do %>
+          <%= render "shared/logo", class: "h-12 w-auto" %>
+        <% end %>
+      </header>
+      <main class="mt-8">
+        <% flash.each do |type, message| %>
+          <p role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-subtle bg-surface px-4 py-3 text-content-strong">
+            <%= icon(type.to_s == "notice" ? :check_circle : :exclamation_circle, "mt-0.5 h-5 w-5 shrink-0 #{type.to_s == "notice" ? "text-positive" : "text-warning"}") %>
+            <span><%= message %></span>
+          </p>
+        <% end %>
+        <%= yield %>
+      </main>
+      <footer class="mt-12 border-t border-subtle pt-6 text-xs text-muted">
+        Sold by individual season ticket holders. Not affiliated with the Oklahoma City Thunder, the NBA or Ticketmaster.
+      </footer>
+    </div>
+  </body>
+</html>

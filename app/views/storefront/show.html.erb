@@ -1,0 +1,42 @@
+<% game = @offer.game %>
+<% content_for :title, "Thunder vs #{game.opponent.name}, #{game.game_date.strftime("%b %-d")}: $#{@offer.price} · MADR Tickets" %>
+<% content_for :description, "#{pluralize(@offer.seats, "seat")} in Section #{game.season.seat_section}, Row #{game.season.seat_row}, straight from the season ticket holders. No Ticketmaster fees." %>
+
+<%= link_to storefront_path, class: "text-sm text-accent hover:brightness-125" do %>← All games<% end %>
+<div class="mt-4"><%= render "storefront/stub", offer: @offer, link: false %></div>
+
+<section class="mt-8 rounded-2xl border border-subtle bg-surface p-5 sm:p-8">
+  <h2 class="text-xl font-bold text-content-strong">Ask for these seats</h2>
+  <p class="mt-1 text-sm text-content-dim">You don't pay here. We'll email you to confirm the seats and payment, then transfer the tickets to you.</p>
+
+  <%= form_with model: @ticket_request, url: storefront_game_path(game), method: :post, class: "mt-6 grid gap-5 sm:grid-cols-2" do |f| %>
+    <% if @ticket_request.errors.any? %>
+      <p role="alert" class="text-sm text-negative sm:col-span-2"><%= @ticket_request.errors.full_messages.to_sentence %>.</p>
+    <% end %>
+    <div>
+      <%= f.label :name, "Your name", class: "mb-2 block text-sm font-medium text-content" %>
+      <%= f.text_field :name, class: "input-field", required: true, maxlength: 80, autocomplete: "name" %>
+    </div>
+    <div>
+      <%= f.label :email, "Email", class: "mb-2 block text-sm font-medium text-content" %>
+      <%= f.email_field :email, class: "input-field", required: true, maxlength: 200, autocomplete: "email" %>
+    </div>
+    <div>
+      <%= f.label :phone, "Phone (optional)", class: "mb-2 block text-sm font-medium text-content" %>
+      <%= f.telephone_field :phone, class: "input-field", maxlength: 40, autocomplete: "tel" %>
+    </div>
+    <div>
+      <%= f.label :quantity, "How many", class: "mb-2 block text-sm font-medium text-content" %>
+      <%= f.select :quantity, (1..@offer.seats).map { |n| [ "#{pluralize(n, "ticket")}: $#{number_with_delimiter(n * @offer.price)}", n ] }, {}, class: "input-field" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= f.label :message, "Anything else? (optional)", class: "mb-2 block text-sm font-medium text-content" %>
+      <%= f.text_area :message, rows: 3, class: "input-field", maxlength: 1000 %>
+    </div>
+    <div class="hidden" aria-hidden="true">
+      <%= label_tag :website, "Leave this empty" %>
+      <%= text_field_tag :website, nil, tabindex: -1, autocomplete: "off" %>
+    </div>
+    <div class="sm:col-span-2"><%= f.submit "Send request", class: "btn-primary w-full sm:w-auto" %></div>
+  <% end %>
+</section>

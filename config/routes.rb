@@ -65,6 +65,11 @@ Rails.application.routes.draw do
     member { post :void }
   end
 
+  # The public ticket page: no login. Share /tickets, or one game's page.
+  get "tickets", to: "storefront#index", as: :storefront
+  get "tickets/:id", to: "storefront#show", as: :storefront_game
+  post "tickets/:id", to: "storefront#create"
+
   # Patterns in the market data, and the weekly report.
   get "insights", to: "insights#show", as: :insights
   get "reports/weekly", to: "reports#weekly", as: :weekly_report

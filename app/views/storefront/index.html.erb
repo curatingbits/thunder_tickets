@@ -1,0 +1,15 @@
+<h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-content-strong">Sit in Section <%= @season&.seat_section.presence || "101" %></h1>
+<p class="mt-3 max-w-xl text-content-dim">
+  Thunder home games, bought straight from the season ticket holders. No Ticketmaster fees, so you pay less for the same seats.
+</p>
+
+<% if @offers.any? %>
+  <ul class="mt-8 space-y-4">
+    <% @offers.each do |offer| %>
+      <li><%= render "storefront/stub", offer: offer, link: true %></li>
+    <% end %>
+  </ul>
+  <p class="mt-6 text-sm text-muted">Prices are per ticket. The crossed-out price is what these seats cost on Ticketmaster with fees when we last checked.</p>
+<% else %>
+  <p class="mt-8 rounded-2xl border border-subtle bg-surface px-6 py-12 text-center text-content-dim">Nothing for sale right now. Check back soon.</p>
+<% end %>

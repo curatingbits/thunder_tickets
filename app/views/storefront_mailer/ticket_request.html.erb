@@ -1,0 +1,16 @@
+<div style="font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1a1b26;max-width:560px">
+  <p><strong><%= @request[:name] %></strong> asked for seats on the public ticket page.</p>
+  <p>
+    <strong>vs <%= @game.opponent.name %></strong>, <%= game_when(@game) %><br>
+    <%= pluralize(@request[:quantity], "ticket") %> at $<%= @price %> each = <strong>$<%= @price * @request[:quantity] %></strong>
+  </p>
+  <p>
+    Email: <%= mail_to @request[:email] %>
+    <% if @request[:phone].present? %><br>Phone: <%= @request[:phone] %><% end %>
+  </p>
+  <% if @request[:message].present? %>
+    <blockquote style="margin:16px 0;padding-left:12px;border-left:3px solid #d95926"><%= simple_format(h(@request[:message])) %></blockquote>
+  <% end %>
+  <p>Reply to this email to answer them. Nothing is held or sold yet: take the seats off Ticketmaster before you take payment, then record the sale.</p>
+  <p><%= link_to "Open the game in MADR Tickets", game_url(@game) %></p>
+</div>
